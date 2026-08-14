@@ -1,0 +1,746 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>우리반 자기소개 순서 정하기</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts: Jua (Playful, good for classroom) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
+    
+    <style>
+        body {
+            font-family: 'Jua', sans-serif;
+            background-color: #f0fdf4; /* Light green background */
+            margin: 0;
+            padding: 0;
+            overflow-x: hidden;
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f1f1; }
+        ::-webkit-scrollbar-thumb { background: #4ade80; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #22c55e; }
+
+        /* Card Flip Animations */
+        .card-container {
+            perspective: 1000px;
+        }
+        .card-inner {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            text-align: center;
+            transition: transform 0.6s;
+            transform-style: preserve-3d;
+            cursor: pointer;
+        }
+        .card-container.flipped .card-inner {
+            transform: rotateY(180deg);
+        }
+        .card-front, .card-back {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            -webkit-backface-visibility: hidden; /* Safari */
+            backface-visibility: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 1rem;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        }
+        .card-front {
+            background: linear-gradient(135deg, #60a5fa, #3b82f6);
+            color: white;
+            font-size: 3rem;
+        }
+        .card-back {
+            background: white;
+            color: #1e40af;
+            transform: rotateY(180deg);
+            border: 4px solid #3b82f6;
+            flex-direction: column;
+            padding: 1rem;
+        }
+
+        /* Box Shake Animation */
+        @keyframes shake {
+            0% { transform: translate(1px, 1px) rotate(0deg); }
+            10% { transform: translate(-1px, -2px) rotate(-1deg); }
+            20% { transform: translate(-3px, 0px) rotate(1deg); }
+            30% { transform: translate(3px, 2px) rotate(0deg); }
+            40% { transform: translate(1px, -1px) rotate(1deg); }
+            50% { transform: translate(-1px, 2px) rotate(-1deg); }
+            60% { transform: translate(-3px, 1px) rotate(0deg); }
+            70% { transform: translate(3px, 1px) rotate(-1deg); }
+            80% { transform: translate(-1px, -1px) rotate(1deg); }
+            90% { transform: translate(1px, 2px) rotate(0deg); }
+            100% { transform: translate(1px, -2px) rotate(-1deg); }
+        }
+        .box-item {
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+        .box-item:hover {
+            transform: scale(1.05);
+        }
+        .box-item.shaking {
+            animation: shake 0.5s;
+            animation-iteration-count: infinite;
+        }
+        .box-item.opened {
+            cursor: default;
+            pointer-events: none;
+        }
+
+        /* Confetti Canvas */
+        #confetti-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 100;
+        }
+    </style>
+</head>
+<body class="text-gray-800 h-screen flex flex-col">
+
+    <!-- Header / Navigation -->
+    <header class="bg-green-500 text-white shadow-md z-10 relative">
+        <div class="max-w-5xl mx-auto px-4 py-4 flex flex-col sm:flex-row justify-between items-center gap-4">
+            <h1 class="text-2xl md:text-3xl flex items-center gap-2">
+                <i class="fa-solid fa-face-smile-beam"></i> 우리반 자기소개
+            </h1>
+            <nav class="flex flex-wrap justify-center gap-2">
+                <button onclick="switchView('roster')" id="nav-roster" class="nav-btn bg-white text-green-600 px-4 py-2 rounded-full shadow hover:bg-green-50 transition">
+                    <i class="fa-solid fa-users-gear"></i> 명단 관리
+                </button>
+                <button onclick="switchView('roulette')" id="nav-roulette" class="nav-btn bg-green-600 hover:bg-green-700 px-4 py-2 rounded-full shadow transition">
+                    <i class="fa-solid fa-dharmachakra"></i> 돌림판
+                </button>
+                <button onclick="switchView('cards')" id="nav-cards" class="nav-btn bg-green-600 hover:bg-green-700 px-4 py-2 rounded-full shadow transition">
+                    <i class="fa-solid fa-clone"></i> 카드 뽑기
+                </button>
+                <button onclick="switchView('boxes')" id="nav-boxes" class="nav-btn bg-green-600 hover:bg-green-700 px-4 py-2 rounded-full shadow transition">
+                    <i class="fa-solid fa-box-open"></i> 상자 열기
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <!-- Main Content Area -->
+    <main class="flex-1 overflow-y-auto relative p-4 w-full max-w-5xl mx-auto">
+
+        <!-- View 1: Roster Management -->
+        <div id="view-roster" class="view-section animate-fade-in block">
+            <div class="bg-white rounded-2xl shadow-lg p-6 mb-8">
+                <h2 class="text-2xl text-green-600 mb-4 border-b-2 border-green-100 pb-2"><i class="fa-solid fa-user-plus"></i> 학생 추가하기</h2>
+                <form id="add-student-form" class="flex flex-col md:flex-row gap-4">
+                    <input type="text" id="student-name" placeholder="이름 (예: 홍길동)" class="flex-1 border-2 border-gray-200 rounded-xl p-3 focus:outline-none focus:border-green-400 text-lg" required maxlength="10">
+                    <input type="text" id="student-intro" placeholder="간단한 자기소개 한마디 (선택)" class="flex-[2] border-2 border-gray-200 rounded-xl p-3 focus:outline-none focus:border-green-400 text-lg" maxlength="50">
+                    <button type="submit" class="bg-blue-500 hover:bg-blue-600 text-white font-bold py-3 px-6 rounded-xl shadow transition text-lg whitespace-nowrap">
+                        추가하기
+                    </button>
+                </form>
+            </div>
+
+            <div class="bg-white rounded-2xl shadow-lg p-6">
+                <div class="flex justify-between items-center mb-4 border-b-2 border-green-100 pb-2">
+                    <h2 class="text-2xl text-green-600"><i class="fa-solid fa-list-ul"></i> 우리반 명단 (<span id="total-count">0</span>명)</h2>
+                    <button onclick="resetAllDone()" class="text-sm bg-orange-100 hover:bg-orange-200 text-orange-700 py-1 px-3 rounded-lg transition">
+                        <i class="fa-solid fa-rotate-left"></i> 발표 기록 초기화
+                    </button>
+                </div>
+                
+                <div id="empty-state" class="text-center text-gray-400 py-10 hidden">
+                    <i class="fa-regular fa-folder-open text-6xl mb-4"></i>
+                    <p class="text-xl">등록된 학생이 없습니다. 먼저 학생을 추가해주세요!</p>
+                </div>
+
+                <ul id="student-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    <!-- Student items will be injected here -->
+                </ul>
+            </div>
+        </div>
+
+        <!-- View 2: Roulette Game -->
+        <div id="view-roulette" class="view-section hidden flex flex-col items-center justify-center h-full">
+            <h2 class="text-3xl text-green-700 mb-6 drop-shadow-sm text-center">행운의 돌림판 <i class="fa-solid fa-star text-yellow-400"></i></h2>
+            <div id="roulette-container" class="relative w-[320px] h-[320px] md:w-[400px] md:h-[400px]">
+                <canvas id="roulette-canvas" width="400" height="400" class="w-full h-full rounded-full shadow-2xl border-4 border-white"></canvas>
+                <!-- Pointer -->
+                <div class="absolute top-0 left-1/2 transform -translate-x-1/2 -translate-y-4 text-red-500 text-5xl z-10 drop-shadow-md">
+                    <i class="fa-solid fa-caret-down"></i>
+                </div>
+            </div>
+            <button id="spin-btn" onclick="spinRoulette()" class="mt-8 bg-gradient-to-r from-red-500 to-pink-500 hover:from-red-600 hover:to-pink-600 text-white font-bold py-4 px-12 rounded-full shadow-lg text-2xl transition transform hover:scale-105 active:scale-95">
+                돌리기!
+            </button>
+            <p id="roulette-status" class="mt-4 text-gray-500 text-lg">발표 대기 중인 학생이 여기에 표시됩니다.</p>
+        </div>
+
+        <!-- View 3: Card Game -->
+        <div id="view-cards" class="view-section hidden flex flex-col items-center h-full">
+            <h2 class="text-3xl text-blue-700 mb-2 drop-shadow-sm text-center">비밀의 카드 뽑기 <i class="fa-solid fa-hat-wizard text-purple-500"></i></h2>
+            <p class="text-gray-500 mb-6 text-center">카드를 클릭하여 다음 발표자를 확인하세요!</p>
+            
+            <div id="card-grid" class="grid grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 w-full px-4 pb-10">
+                <!-- Cards will be injected here -->
+            </div>
+        </div>
+
+        <!-- View 4: Box Game -->
+        <div id="view-boxes" class="view-section hidden flex flex-col items-center h-full">
+            <h2 class="text-3xl text-purple-700 mb-2 drop-shadow-sm text-center">두근두근 선물상자 <i class="fa-solid fa-gift text-red-500"></i></h2>
+            <p class="text-gray-500 mb-6 text-center">상자를 하나 골라주세요!</p>
+            
+            <div id="box-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-6 w-full px-4 pb-10">
+                <!-- Boxes will be injected here -->
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Result Modal -->
+    <div id="result-modal" class="fixed inset-0 bg-black bg-opacity-60 z-50 hidden flex items-center justify-center p-4 backdrop-blur-sm">
+        <div class="bg-white rounded-3xl shadow-2xl w-full max-w-md p-8 text-center transform scale-95 opacity-0 transition-all duration-300" id="modal-content">
+            <div class="text-yellow-400 text-6xl mb-4">
+                <i class="fa-solid fa-crown"></i>
+            </div>
+            <h3 class="text-2xl text-gray-500 mb-2">다음 발표자는?</h3>
+            <h2 id="modal-name" class="text-5xl font-bold text-blue-600 mb-6 drop-shadow-sm">홍길동</h2>
+            
+            <div class="bg-gray-50 rounded-xl p-4 mb-8 border border-gray-100">
+                <p id="modal-intro" class="text-xl text-gray-700 break-words whitespace-pre-wrap">"자기소개가 여기에 나옵니다."</p>
+            </div>
+            
+            <button onclick="closeModalAndMarkDone()" class="w-full bg-green-500 hover:bg-green-600 text-white font-bold py-4 px-6 rounded-2xl shadow-lg text-2xl transition transform hover:-translate-y-1">
+                박수로 맞이하기 <i class="fa-solid fa-hands-clapping"></i>
+            </button>
+        </div>
+    </div>
+
+    <!-- Confetti Canvas -->
+    <canvas id="confetti-canvas"></canvas>
+
+    <script>
+        // --- State Management ---
+        let students = JSON.parse(localStorage.getItem('classroom_students')) || [];
+        let currentView = 'roster';
+        let selectedStudentForModal = null;
+
+        // --- DOM Elements ---
+        const views = {
+            roster: document.getElementById('view-roster'),
+            roulette: document.getElementById('view-roulette'),
+            cards: document.getElementById('view-cards'),
+            boxes: document.getElementById('view-boxes')
+        };
+        const navBtns = {
+            roster: document.getElementById('nav-roster'),
+            roulette: document.getElementById('nav-roulette'),
+            cards: document.getElementById('nav-cards'),
+            boxes: document.getElementById('nav-boxes')
+        };
+
+        // --- Initialization ---
+        window.onload = () => {
+            renderStudentList();
+            setupConfetti();
+        };
+
+        // Save to Local Storage
+        function saveStudents() {
+            localStorage.setItem('classroom_students', JSON.stringify(students));
+            renderStudentList();
+        }
+
+        // Get Available (Not done) Students
+        function getAvailableStudents() {
+            return students.filter(s => !s.done);
+        }
+
+        // --- View Navigation ---
+        function switchView(viewName) {
+            // Hide all views
+            Object.values(views).forEach(el => {
+                el.classList.add('hidden');
+            });
+            // Reset Nav buttons styling
+            Object.values(navBtns).forEach(btn => {
+                btn.classList.remove('bg-white', 'text-green-600');
+                btn.classList.add('bg-green-600', 'text-white');
+            });
+
+            // Show selected view
+            views[viewName].classList.remove('hidden');
+            // Active Nav button styling
+            navBtns[viewName].classList.add('bg-white', 'text-green-600');
+            navBtns[viewName].classList.remove('bg-green-600', 'text-white');
+
+            currentView = viewName;
+
+            // Trigger specific initializers based on view
+            const available = getAvailableStudents();
+            if (viewName !== 'roster' && students.length === 0) {
+                alert("먼저 명단 관리에서 학생을 추가해주세요!");
+                switchView('roster');
+                return;
+            }
+
+            if (viewName === 'roulette') {
+                initRoulette();
+            } else if (viewName === 'cards') {
+                initCards();
+            } else if (viewName === 'boxes') {
+                initBoxes();
+            }
+        }
+
+        // --- Roster Management Logic ---
+        const form = document.getElementById('add-student-form');
+        form.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const nameInput = document.getElementById('student-name');
+            const introInput = document.getElementById('student-intro');
+            
+            const name = nameInput.value.trim();
+            const intro = introInput.value.trim();
+
+            if (name) {
+                students.push({
+                    id: Date.now().toString(),
+                    name: name,
+                    intro: intro || "안녕하세요! 잘 부탁드립니다.",
+                    done: false
+                });
+                nameInput.value = '';
+                introInput.value = '';
+                saveStudents();
+            }
+        });
+
+        function renderStudentList() {
+            const listEl = document.getElementById('student-list');
+            const emptyState = document.getElementById('empty-state');
+            const countEl = document.getElementById('total-count');
+            
+            listEl.innerHTML = '';
+            countEl.textContent = students.length;
+
+            if (students.length === 0) {
+                emptyState.classList.remove('hidden');
+            } else {
+                emptyState.classList.add('hidden');
+                
+                students.forEach(student => {
+                    const li = document.createElement('li');
+                    li.className = `flex flex-col bg-white border-2 ${student.done ? 'border-gray-200 bg-gray-50 opacity-60' : 'border-green-200'} rounded-xl p-4 shadow-sm transition-all`;
+                    
+                    li.innerHTML = `
+                        <div class="flex justify-between items-center mb-2">
+                            <div class="flex items-center gap-2">
+                                <input type="checkbox" ${student.done ? 'checked' : ''} onchange="toggleStudentDone('${student.id}')" class="w-5 h-5 text-green-600 rounded cursor-pointer">
+                                <span class="text-xl font-bold ${student.done ? 'line-through text-gray-500' : 'text-gray-800'}">${student.name}</span>
+                            </div>
+                            <button onclick="removeStudent('${student.id}')" class="text-red-400 hover:text-red-600 transition p-1">
+                                <i class="fa-solid fa-trash-can"></i>
+                            </button>
+                        </div>
+                        <p class="text-gray-600 text-sm bg-gray-100 p-2 rounded-lg truncate" title="${student.intro}">${student.intro}</p>
+                    `;
+                    listEl.appendChild(li);
+                });
+            }
+        }
+
+        function toggleStudentDone(id) {
+            const student = students.find(s => s.id === id);
+            if (student) {
+                student.done = !student.done;
+                saveStudents();
+            }
+        }
+
+        function removeStudent(id) {
+            if(confirm("정말 이 학생을 명단에서 삭제하시겠습니까?")) {
+                students = students.filter(s => s.id !== id);
+                saveStudents();
+            }
+        }
+
+        function resetAllDone() {
+            if(confirm("모든 학생의 발표 기록을 초기화하시겠습니까? (다시 발표 가능)")) {
+                students.forEach(s => s.done = false);
+                saveStudents();
+            }
+        }
+
+        // --- Game 1: Roulette ---
+        const canvas = document.getElementById('roulette-canvas');
+        const ctx = canvas.getContext('2d');
+        let rouletteAngle = 0;
+        let rouletteVelocity = 0;
+        let rouletteSpinning = false;
+        let animationFrameId;
+        const colors = ['#f87171', '#fb923c', '#fbbf24', '#a3e635', '#4ade80', '#34d399', '#2dd4bf', '#38bdf8', '#818cf8', '#a78bfa', '#e879f9', '#f43f5e'];
+
+        function initRoulette() {
+            const available = getAvailableStudents();
+            const statusEl = document.getElementById('roulette-status');
+            
+            if (available.length === 0) {
+                statusEl.textContent = "🎉 모든 학생이 발표를 마쳤습니다!";
+                statusEl.classList.add('text-green-600', 'font-bold');
+                document.getElementById('spin-btn').disabled = true;
+                document.getElementById('spin-btn').classList.add('opacity-50', 'cursor-not-allowed');
+            } else {
+                statusEl.textContent = `현재 발표 대기 중: ${available.length}명`;
+                statusEl.classList.remove('text-green-600', 'font-bold');
+                document.getElementById('spin-btn').disabled = false;
+                document.getElementById('spin-btn').classList.remove('opacity-50', 'cursor-not-allowed');
+            }
+            
+            rouletteAngle = 0;
+            drawRoulette(available);
+        }
+
+        function drawRoulette(available) {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            const cx = canvas.width / 2;
+            const cy = canvas.height / 2;
+            const radius = canvas.width / 2;
+
+            if (available.length === 0) {
+                // Draw empty circle
+                ctx.beginPath();
+                ctx.arc(cx, cy, radius, 0, 2 * Math.PI);
+                ctx.fillStyle = '#e5e7eb';
+                ctx.fill();
+                ctx.fillStyle = '#9ca3af';
+                ctx.font = '30px Jua';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText("완료!", cx, cy);
+                return;
+            }
+
+            const arc = 2 * Math.PI / available.length;
+
+            for (let i = 0; i < available.length; i++) {
+                const angle = rouletteAngle + i * arc;
+                
+                ctx.beginPath();
+                ctx.arc(cx, cy, radius, angle, angle + arc);
+                ctx.lineTo(cx, cy);
+                ctx.fillStyle = colors[i % colors.length];
+                ctx.fill();
+                
+                // Border between slices
+                ctx.strokeStyle = 'white';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+
+                // Draw Text
+                ctx.save();
+                ctx.translate(cx, cy);
+                ctx.rotate(angle + arc / 2);
+                ctx.textAlign = 'right';
+                ctx.textBaseline = 'middle';
+                ctx.fillStyle = 'white';
+                ctx.font = '24px Jua';
+                // Shadow for better readability
+                ctx.shadowColor = "rgba(0,0,0,0.5)";
+                ctx.shadowBlur = 4;
+                ctx.fillText(available[i].name, radius - 20, 0);
+                ctx.restore();
+            }
+        }
+
+        function spinRoulette() {
+            if (rouletteSpinning) return;
+            const available = getAvailableStudents();
+            if (available.length === 0) return;
+
+            rouletteSpinning = true;
+            // Random spin velocity between 0.4 and 0.7 radians per frame
+            rouletteVelocity = Math.random() * 0.3 + 0.4;
+            animateRoulette();
+        }
+
+        function animateRoulette() {
+            const available = getAvailableStudents();
+            rouletteAngle += rouletteVelocity;
+            rouletteVelocity *= 0.98; // Friction
+
+            drawRoulette(available);
+
+            if (rouletteVelocity < 0.002) {
+                // Stopped
+                rouletteSpinning = false;
+                cancelAnimationFrame(animationFrameId);
+                determineRouletteWinner(available);
+            } else {
+                animationFrameId = requestAnimationFrame(animateRoulette);
+            }
+        }
+
+        function determineRouletteWinner(available) {
+            // Pointer is at the top (270 degrees or -90 degrees)
+            // We need to find which slice is at 3 * Math.PI / 2
+            let adjustedAngle = rouletteAngle % (2 * Math.PI);
+            if (adjustedAngle < 0) adjustedAngle += 2 * Math.PI;
+
+            const pointerAngle = 3 * Math.PI / 2; // Top position
+            
+            // Reverse engineering which slice contains the pointer
+            const arc = 2 * Math.PI / available.length;
+            
+            // To find the index, we calculate how far the pointer is relative to the starting angle (adjustedAngle)
+            let relativeAngle = pointerAngle - adjustedAngle;
+            if (relativeAngle < 0) relativeAngle += 2 * Math.PI;
+
+            const winningIndex = Math.floor(relativeAngle / arc);
+            // Because slices are drawn clockwise, the index calculation might need inversion depending on logic.
+            // Actually, slice i starts at `angle + i*arc` and ends at `angle + (i+1)*arc`.
+            // So relativeAngle / arc gives exactly the index.
+            const winner = available[winningIndex];
+            
+            showResultModal(winner);
+        }
+
+        // --- Game 2: Cards ---
+        function initCards() {
+            const available = getAvailableStudents();
+            const grid = document.getElementById('card-grid');
+            grid.innerHTML = '';
+
+            if (available.length === 0) {
+                grid.innerHTML = `<div class="col-span-full text-center py-10 text-xl text-gray-500">모든 학생이 발표를 마쳤습니다!</div>`;
+                return;
+            }
+
+            // Create cards (anonymized)
+            for (let i = 0; i < available.length; i++) {
+                const card = document.createElement('div');
+                card.className = 'w-full h-32 md:h-40 card-container';
+                card.innerHTML = `
+                    <div class="card-inner shadow-lg rounded-2xl">
+                        <div class="card-front hover:bg-blue-600 transition flex items-center justify-center">
+                            <i class="fa-solid fa-question"></i>
+                        </div>
+                        <div class="card-back rounded-2xl">
+                            <div class="text-sm text-gray-500 mb-1">당첨!</div>
+                            <div class="name-display text-xl md:text-2xl font-bold text-blue-700 w-full truncate px-2"></div>
+                        </div>
+                    </div>
+                `;
+                
+                // Attach event logic
+                card.addEventListener('click', function onClick() {
+                    if (this.classList.contains('flipped')) return; // Already flipped
+                    
+                    // Pop a random student from the remaining available pool dynamically
+                    const currentAvailable = getAvailableStudents();
+                    if(currentAvailable.length === 0) return; // Should not happen but just in case
+                    
+                    const randomIdx = Math.floor(Math.random() * currentAvailable.length);
+                    const selected = currentAvailable[randomIdx];
+                    
+                    // Set the name on the back of THIS specific card
+                    this.querySelector('.name-display').textContent = selected.name;
+                    this.classList.add('flipped');
+                    
+                    // Remove listener to prevent multiple triggers
+                    this.removeEventListener('click', onClick);
+
+                    // Show modal after animation finishes
+                    setTimeout(() => {
+                        showResultModal(selected);
+                    }, 800);
+                });
+
+                grid.appendChild(card);
+            }
+        }
+
+        // --- Game 3: Boxes ---
+        const boxStyles = [
+            { icon: 'fa-box', color: 'text-yellow-600' },
+            { icon: 'fa-box-archive', color: 'text-amber-700' },
+            { icon: 'fa-cube', color: 'text-indigo-500' }
+        ];
+
+        function initBoxes() {
+            const available = getAvailableStudents();
+            const grid = document.getElementById('box-grid');
+            grid.innerHTML = '';
+
+            if (available.length === 0) {
+                grid.innerHTML = `<div class="col-span-full text-center py-10 text-xl text-gray-500">모든 학생이 발표를 마쳤습니다!</div>`;
+                return;
+            }
+
+            for (let i = 0; i < available.length; i++) {
+                const boxWrapper = document.createElement('div');
+                boxWrapper.className = 'flex flex-col items-center justify-center p-4 bg-white rounded-2xl shadow-sm border-2 border-purple-100 box-item';
+                
+                // Randomize box look a bit
+                const style = boxStyles[Math.floor(Math.random() * boxStyles.length)];
+                
+                boxWrapper.innerHTML = `
+                    <i class="fa-solid ${style.icon} ${style.color} text-6xl md:text-8xl mb-2 drop-shadow-md"></i>
+                    <span class="text-purple-300 font-bold text-xl">?</span>
+                `;
+
+                boxWrapper.addEventListener('click', function onClick() {
+                    if (this.classList.contains('opened')) return;
+                    
+                    // Start shaking
+                    this.classList.add('shaking');
+                    
+                    setTimeout(() => {
+                        this.classList.remove('shaking');
+                        this.classList.add('opened');
+                        
+                        const currentAvailable = getAvailableStudents();
+                        if(currentAvailable.length === 0) return;
+                        
+                        const randomIdx = Math.floor(Math.random() * currentAvailable.length);
+                        const selected = currentAvailable[randomIdx];
+
+                        // Change visuals to open box + confetti
+                        this.innerHTML = `
+                            <i class="fa-solid fa-box-open text-red-500 text-6xl md:text-8xl mb-2 drop-shadow-lg"></i>
+                            <span class="text-red-600 font-bold text-xl truncate w-full text-center">${selected.name}</span>
+                        `;
+                        
+                        setTimeout(() => {
+                            showResultModal(selected);
+                        }, 500);
+
+                    }, 800); // 0.8s shake duration
+                });
+
+                grid.appendChild(boxWrapper);
+            }
+        }
+
+        // --- Modal & Global Actions ---
+        function showResultModal(student) {
+            selectedStudentForModal = student;
+            const modal = document.getElementById('result-modal');
+            const content = document.getElementById('modal-content');
+            
+            document.getElementById('modal-name').textContent = student.name;
+            document.getElementById('modal-intro').textContent = `"${student.intro}"`;
+            
+            modal.classList.remove('hidden');
+            
+            // Trigger reflow for transition
+            void modal.offsetWidth;
+            content.classList.remove('scale-95', 'opacity-0');
+            content.classList.add('scale-100', 'opacity-100');
+
+            fireConfetti();
+        }
+
+        function closeModalAndMarkDone() {
+            if (selectedStudentForModal) {
+                const s = students.find(x => x.id === selectedStudentForModal.id);
+                if (s) {
+                    s.done = true;
+                    saveStudents();
+                }
+            }
+
+            const modal = document.getElementById('result-modal');
+            const content = document.getElementById('modal-content');
+            
+            content.classList.remove('scale-100', 'opacity-100');
+            content.classList.add('scale-95', 'opacity-0');
+            
+            setTimeout(() => {
+                modal.classList.add('hidden');
+                selectedStudentForModal = null;
+                
+                // Refresh current view to reflect remaining students
+                if (currentView === 'roulette') initRoulette();
+                if (currentView === 'cards') initCards();
+                if (currentView === 'boxes') initBoxes();
+                
+            }, 300);
+        }
+
+        // --- Confetti Effect (Simple Custom Implementation) ---
+        const confettiCanvas = document.getElementById('confetti-canvas');
+        const ctxConfetti = confettiCanvas.getContext('2d');
+        let confettis = [];
+
+        function setupConfetti() {
+            window.addEventListener('resize', resizeConfetti);
+            resizeConfetti();
+            requestAnimationFrame(renderConfetti);
+        }
+
+        function resizeConfetti() {
+            confettiCanvas.width = window.innerWidth;
+            confettiCanvas.height = window.innerHeight;
+        }
+
+        function fireConfetti() {
+            const count = 150;
+            const colors = ['#ff0000', '#00ff00', '#0000ff', '#ffff00', '#ff00ff', '#00ffff', '#ffa500'];
+            
+            for (let i = 0; i < count; i++) {
+                confettis.push({
+                    x: confettiCanvas.width / 2,
+                    y: confettiCanvas.height / 2 + 100, // Starts a bit lower than center
+                    r: Math.random() * 6 + 2,
+                    dx: Math.random() * 20 - 10,
+                    dy: Math.random() * -15 - 5,
+                    color: colors[Math.floor(Math.random() * colors.length)],
+                    tilt: Math.floor(Math.random() * 10) - 10,
+                    tiltAngleInc: (Math.random() * 0.07) + 0.05,
+                    tiltAngle: 0
+                });
+            }
+        }
+
+        function renderConfetti() {
+            ctxConfetti.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+            
+            for (let i = 0; i < confettis.length; i++) {
+                let p = confettis[i];
+                p.tiltAngle += p.tiltAngleInc;
+                p.y += (Math.cos(p.tiltAngle) + 1 + p.r / 2) / 2;
+                p.x += Math.sin(p.tiltAngle) * 2 + p.dx;
+                p.dy += 0.2; // Gravity
+                p.y += p.dy;
+
+                ctxConfetti.beginPath();
+                ctxConfetti.lineWidth = p.r;
+                ctxConfetti.strokeStyle = p.color;
+                ctxConfetti.moveTo(p.x + p.tilt + p.r, p.y);
+                ctxConfetti.lineTo(p.x + p.tilt, p.y + p.tilt + p.r);
+                ctxConfetti.stroke();
+            }
+
+            // Remove off-screen confettis
+            confettis = confettis.filter(p => p.y < confettiCanvas.height + 100 && p.x > -100 && p.x < confettiCanvas.width + 100);
+
+            requestAnimationFrame(renderConfetti);
+        }
+
+    </script>
+</body>
+</html>
